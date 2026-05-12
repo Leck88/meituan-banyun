@@ -1,0 +1,33 @@
+# 依赖
+node_modules/
+
+# 数据文件
+data/*.json
+data/*.xlsx
+data/*.csv
+
+# 客户端
+clients/*.exe
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Electron构建
+out/
+dist/
+*.asar
+
+# IDE
+.vscode/
+.idea/
+
+# 测试
+test.html
+test_parse.js
+
+# GitHub忽略
+README_en.md

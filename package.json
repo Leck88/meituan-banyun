@@ -1,0 +1,25 @@
+{
+  "name": "meituan-banyun",
+  "version": "1.1.0",
+  "description": "外卖商家数据搬运工具 - 手动导出导入，格式转换，价格调整",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging"
+  },
+  "keywords": [
+    "meituan",
+    "delivery",
+    "tool",
+    "excel",
+    "csv"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

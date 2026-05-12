@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src *;">
+  <title>外卖商家数据搬运工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部标题栏 -->
+    <header class="header">
+      <h1>📦 外卖商家数据搬运工具</h1>
+      <p class="subtitle">手动导出导入 | 格式转换 | 批量处理</p>
+    </header>
+
+    <!-- 导入区域 -->
+    <section class="import-section">
+      <h2>📥 数据导入</h2>
+      <p class="section-desc">从各平台导出的数据文件中导入商品数据</p>
+      <div class="import-area" id="import-area">
+        <div class="import-icon">📂</div>
+        <p>点击选择文件或将文件拖拽到此处</p>
+        <p class="import-hint">支持 JSON、CSV、Excel (.xlsx/.xls) 格式</p>
+        <input type="file" id="file-input" accept=".json,.csv,.xlsx,.xls" style="display:none">
+      </div>
+      <div class="import-actions">
+        <button id="btn-import" class="btn btn-primary">📂 选择文件导入</button>
+        <button id="btn-demo" class="btn btn-secondary">📋 加载演示数据</button>
+      </div>
+    </section>
+
+    <!-- 源平台选择 -->
+    <section class="source-section">
+      <h2>📤 选择源平台（数据来源）</h2>
+      <div class="platform-cards">
+        <div class="platform-card" data-platform="meituan">
+          <div class="platform-icon" style="background-color: #FFD700;">🍔</div>
+          <h3>美团外卖</h3>
+          <p class="platform-tip">商家后台 → 导出商品</p>
+        </div>
+        <div class="platform-card" data-platform="taobao">
+          <div class="platform-icon" style="background-color: #FF5000;">🛒</div>
+          <h3>淘宝闪购</h3>
+          <p class="platform-tip">千牛工作台 → 导出商品</p>
+        </div>
+        <div class="platform-card" data-platform="jd">
+          <div class="platform-icon" style="background-color: #E1251B;">📦</div>
+          <h3>京东到家</h3>
+          <p class="platform-tip">商家后台 → 导出商品</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 数据预览区 -->
+    <section class="preview-section">
+      <h2>📊 数据预览 <span id="data-count" class="data-count">(0 条)</span></h2>
+      <div class="preview-toolbar">
+        <button id="btn-refresh" class="btn btn-small">🔄 刷新</button>
+        <button id="btn-export-json" class="btn btn-small">📤 导出JSON</button>
+        <button id="btn-export-csv" class="btn btn-small">📊 导出CSV</button>
+        <button id="btn-export-excel" class="btn btn-small">📋 导出Excel</button>
+        <button id="btn-clear" class="btn btn-small btn-danger">🗑️ 清空</button>
+      </div>
+      <div class="preview-table-container">
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="select-all"></th>
+              <th>序号</th>
+              <th>店铺名称</th>
+              <th>商品名称</th>
+              <th>价格</th>
+              <th>库存</th>
+              <th>分类</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="data-table-body">
+            <tr class="empty-row">
+              <td colspan="8">暂无数据，请先导入文件或加载演示数据</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="batch-actions" id="batch-actions" style="display:none;">
+        <span>已选择 <strong id="selected-count">0</strong> 项 | </span>
+        <button class="btn btn-small" onclick="batchEditSelected()">✏️ 批量编辑</button>
+        <button class="btn btn-small btn-danger" onclick="deleteSelected()">🗑️ 删除选中</button>
+      </div>
+    </section>
+
+    <!-- 搬运设置区 -->
+    <section class="settings-section">
+      <h2>⚙️ 数据转换设置</h2>
+      <div class="settings-grid">
+        <div class="setting-item">
+          <label>商品名称映射</label>
+          <select id="name-mapping">
+            <option value="original">保持原名</option>
+            <option value="uppercase">转大写</option>
+            <option value="lowercase">转小写</option>
+            <option value="prefix">添加前缀</option>
+            <option value="suffix">添加后缀</option>
+            <option value="replace">查找替换</option>
+          </select>
+          <input type="text" id="name-rule" placeholder="输入前缀/后缀/替换内容" style="display:none; margin-top:8px;">
+        </div>
+        <div class="setting-item">
+          <label>价格调整</label>
+          <div class="price-adjust">
+            <select id="price-mode">
+              <option value="keep">保持原价</option>
+              <option value="increase">涨价</option>
+              <option value="decrease">降价</option>
+              <option value="fixed">固定价格</option>
+            </select>
+            <input type="number" id="price-rate" value="100" min="1" max="500" step="1" style="width: 80px;">%
+            <input type="number" id="price-fixed" placeholder="固定价格" style="display:none; width: 80px; margin-left:8px;">
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>库存设置</label>
+          <select id="stock-mode">
+            <option value="original">保持原库存</option>
+            <option value="unlimited">设为无限</option>
+            <option value="fixed">固定库存</option>
+          </select>
+          <input type="number" id="stock-fixed" placeholder="固定库存" style="display:none; margin-top:8px;">
+        </div>
+        <div class="setting-item">
+          <label>分类处理</label>
+          <select id="category-mode">
+            <option value="original">保持原分类</option>
+            <option value="auto">自动整理归类</option>
+            <option value="custom">批量设置分类</option>
+          </select>
+          <input type="text" id="category-custom" placeholder="输入分类名称" style="display:none; margin-top:8px;">
+        </div>
+      </div>
+    </section>
+
+    <!-- 目标平台选择 -->
+    <section class="target-section">
+      <h2>📥 选择目标平台（导入到）</h2>
+      <div class="target-cards">
+        <div class="target-card" data-platform="meituan">
+          <div class="target-icon" style="background-color: #FFD700;">🍔</div>
+          <span>美团外卖</span>
+          <p class="target-tip">商家后台 → 批量导入</p>
+        </div>
+        <div class="target-card" data-platform="taobao">
+          <div class="target-icon" style="background-color: #FF5000;">🛒</div>
+          <span>淘宝闪购</span>
+          <p class="target-tip">千牛工作台 → 批量导入</p>
+        </div>
+        <div class="target-card" data-platform="jd">
+          <div class="target-icon" style="background-color: #E1251B;">📦</div>
+          <span>京东到家</span>
+          <p class="target-tip">商家后台 → 批量导入</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 操作按钮区 -->
+    <section class="action-section">
+      <button id="btn-preview" class="btn btn-large btn-secondary">
+        👁️ 预览效果
+      </button>
+      <button id="btn-export-result" class="btn btn-large btn-success" disabled>
+        📤 导出转换后数据
+      </button>
+    </section>
+
+    <!-- 日志区 -->
+    <section class="log-section">
+      <h2>📝 操作日志</h2>
+      <div id="log-container" class="log-container">
+        <div class="log-entry log-info">[系统] 准备就绪</div>
+      </div>
+      <button id="btn-clear-log" class="btn btn-small">清空日志</button>
+    </section>
+
+    <!-- 底部说明 -->
+    <footer class="footer">
+      <p><strong>使用说明：</strong></p>
+      <ol>
+        <li>从各平台商家后台导出商品数据（JSON/CSV/Excel格式）</li>
+        <li>选择源平台并导入数据文件</li>
+        <li>设置转换规则（名称映射、价格调整等）</li>
+        <li>选择目标平台并预览效果</li>
+        <li>导出转换后的数据，再到目标平台商家后台导入</li>
+      </ol>
+    </footer>
+  </div>
+
+  <!-- 预览模态框 -->
+  <div id="preview-modal" class="modal">
+    <div class="modal-content modal-large">
+      <div class="modal-header">
+        <h3>📋 转换效果预览</h3>
+        <span class="close" onclick="closePreviewModal()">&times;</span>
+      </div>
+      <div class="modal-body" id="preview-modal-body">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closePreviewModal()">关闭</button>
+        <button class="btn btn-primary" onclick="exportFromPreview()">导出此结果</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量编辑模态框 -->
+  <div id="batch-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✏️ 批量编辑选中项</h3>
+        <span class="close" onclick="closeBatchModal()">&times;</span>
+      </div>
+      <div class="modal-body">
+        <p>将为选中的 <strong id="batch-count">0</strong> 项商品设置：</p>
+        <div class="form-group">
+          <label>商品名称</label>
+          <input type="text" id="batch-name" placeholder="留空则不修改">
+        </div>
+        <div class="form-group">
+          <label>价格</label>
+          <input type="number" id="batch-price" placeholder="留空则不修改" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>库存</label>
+          <input type="number" id="batch-stock" placeholder="留空则不修改">
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <input type="text" id="batch-category" placeholder="留空则不修改">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeBatchModal()">取消</button>
+        <button class="btn btn-primary" onclick="applyBatchEdit()">确认修改</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
